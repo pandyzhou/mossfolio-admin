@@ -1,3 +1,4 @@
+import './scripts/ci-only.mjs'
 import { defineConfig } from '@playwright/test'
 
 export default defineConfig({

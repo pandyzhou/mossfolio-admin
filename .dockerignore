@@ -1,8 +1,4 @@
 *
-!scripts/
 !package*.json
-!vite.config.ts
-!index.html
 !server/
-!src/
 !dist/

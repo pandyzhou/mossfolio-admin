@@ -2,7 +2,8 @@
   "name": "mossfolio-admin",
   "version": "1.0.0",
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
+    "preinstall": "node scripts/ci-only.mjs",
+    "test": "node --import ./scripts/ci-only.mjs --test tests/*.test.mjs",
     "build": "node scripts/vben.mjs",
     "start": "node server/main.mjs"
   },

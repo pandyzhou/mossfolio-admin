@@ -1,21 +1,36 @@
 name: Admin
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
+concurrency:
+  group: admin-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out pinned Vben Naive UI workspace
+        uses: actions/checkout@v4
+        with:
+          repository: vbenjs/vue-vben-admin
+          ref: d3651295f788ea189566106f4b951ddfcf5e3be1
+          path: .cache/vben
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
+      - run: node scripts/ci-only.mjs
       - run: npm ci
+      - run: npm test
       - run: npm run build
         env:
           NODE_OPTIONS: --max-old-space-size=4096
-      - run: npm test
+          RAYON_NUM_THREADS: 3
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test tests/studio.spec.mjs
       - uses: actions/upload-artifact@v4
@@ -35,6 +50,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       packages: write
@@ -54,7 +70,6 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          build-args: UI_STAGE=tested-ui
           push: true
           platforms: linux/amd64
           tags: |
