@@ -1,0 +1,57 @@
+name: mossfolio-admin
+x-base: &base
+  image: ${ADMIN_IMAGE:-ghcr.io/pandyzhou/mossfolio-admin:main}
+  restart: unless-stopped
+  init: true
+  user: "1000:1000"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,size=128m
+  logging:
+    driver: json-file
+    options:
+      max-size: 5m
+      max-file: "2"
+  healthcheck:
+    test: ["CMD", "node", "-e", "const r=require('http').get({socketPath:process.env.SOCKET,path:'/',headers:{host:new URL(process.env.ADMIN_ORIGIN||process.env.PREVIEW_ORIGIN).host}},res=>process.exit([200,403,503].includes(res.statusCode)?0:1));r.on('error',()=>process.exit(1))"]
+    interval: 30s
+    timeout: 5s
+    start_period: 15s
+services:
+  admin:
+    <<: *base
+    cpus: 1.5
+    mem_limit: 1024m
+    environment:
+      DATA_DIR: /data
+      SOCKET: /run/admin/web.sock
+      REMOTE: ${REMOTE:?请填写前端仓库}
+      SITE_URL: ${SITE_URL:?请填写前端地址}
+      ADMIN_ORIGIN: ${ADMIN_ORIGIN:-http://127.0.0.1:18740}
+      ACCESS_TEAM: ${ACCESS_TEAM:-}
+      ACCESS_AUD: ${ACCESS_AUD:-}
+      ACCESS_EMAIL: ${ACCESS_EMAIL:-}
+      GIT_SSH_COMMAND: ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/data/known_hosts -o ConnectTimeout=12 -i /data/publish
+    volumes:
+      - ./data:/data
+      - ./jobs:/jobs
+      - ./results:/results:ro
+      - ./run/admin:/run/admin
+  preview:
+    <<: *base
+    cpus: 2
+    mem_limit: 2048m
+    command: ["node","server/builder.mjs"]
+    environment:
+      NODE_ENV: development
+      SOCKET: /run/preview/web.sock
+      BUILD_DIR: /workspace/site
+      PREVIEW_ORIGIN: http://127.0.0.1:18741
+      npm_config_cache: /workspace/npm
+    volumes:
+      - ./workspace:/workspace
+      - ./jobs:/jobs:ro
+      - ./results:/results
+      - ./run/preview:/run/preview
