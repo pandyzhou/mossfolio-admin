@@ -1,6 +1,6 @@
 # Mossfolio 图库管理
 
-独立的 Vue 3 和 Naive UI 管理端。Hono 服务用 SQLite 保存草稿，用 Sharp 解析上传图片并生成缩略图。公开图库继续由 Cloudflare Pages 从 GitHub 的 main 分支构建。无需运行 Perch。
+管理端基于 [Vben Admin 5.8.0 的 web-naive](https://github.com/vbenjs/vue-vben-admin/tree/d3651295f788ea189566106f4b951ddfcf5e3be1/apps/web-naive) 构建，保留官方布局、多标签、主题设置和 Naive UI 适配器。[MIT 授权声明](VBEN-LICENSE.txt) 随构建产物发布。Hono 服务用 SQLite 保存草稿，用 Sharp 解析上传图片并生成缩略图。公开图库继续由 Cloudflare Pages 从 GitHub 的 main 分支构建。无需运行 Perch。
 
 ## 打开
 
@@ -11,6 +11,12 @@ ssh -NT -o ExitOnForwardFailure=yes -L 127.0.0.1:18740:/opt/mossfolio-admin/run/
 ```
 
 后台为 http://127.0.0.1:18740/ ，预览为 http://127.0.0.1:18741/ 。请使用这两个完整地址。仅在可信的个人电脑上建立隧道，连接期间本机其他程序也能访问。默认没有公网端口。请不要在默认配置下把套接字代理到公网。
+
+## 导航和偏好
+
+默认打开作品库。使用侧栏进入不同功能区，在顶部标签页之间切换。偏好设置可以调整主题、布局、标签页和切换动画。保留标签页缓存时，切回作品页可继续使用原来的筛选条件。关闭浏览器前仍需保存草稿。页面使用哈希路由，例如 `/#/publish`，现有反向代理无需新增路由规则。
+
+管理端沿用 SSH 私有访问，不使用 Vben 演示账号和模拟接口。切换主题或清除偏好只影响本机浏览器中的后台界面。修改公开图库请进入「站点设置」并走草稿发布流程。
 
 ## 从空图库开始
 
@@ -39,4 +45,6 @@ docker compose up -d
 docker compose ps
 ```
 
-本地使用 Node.js 24 或 26，执行 `npm ci`、`npm run build` 和 `npm test`。测试创建独立临时仓库。GitHub Actions 还会执行 Chromium 交互测试，通过后将 main 镜像和提交号标签推送到 GHCR。服务器有私有包读取权限时，可将 ADMIN_IMAGE 指向对应版本再执行 `docker compose pull && docker compose up -d`。也可从指定提交构建本地镜像，并在 .env 指向本地标签。更新容器不会清理 data。
+建议使用 Node.js 24.12 以上的 24.x 版本，并安装 Git 和 tar。首次构建时，`scripts/vben.mjs` 会从官方仓库获取固定提交，在忽略的 `.cache/` 下准备独立工作区，使用锁定的 pnpm 和上游锁文件安装依赖。项目中的 `src/` 提供业务路由、布局插槽和图库页面，覆盖演示业务。官方入口、主题、组件适配器和语言包保留在构建工作区。不要直接修改缓存。
+
+在项目根目录执行 `npm ci`、`npm run build` 和 `npm test`。测试创建独立临时仓库。GitHub Actions 还会执行 Chromium 交互测试，通过后将 main 镜像和提交号标签推送到 GHCR。服务器有私有包读取权限时，可将 ADMIN_IMAGE 指向对应版本再执行 `docker compose pull && docker compose up -d`。也可从指定提交构建本地镜像，并在 .env 指向本地标签。更新容器不会清理 data。
