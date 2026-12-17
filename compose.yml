@@ -39,6 +39,7 @@ services:
       - ./jobs:/jobs
       - ./results:/results:ro
       - ./run/admin:/run/admin
+      - ./auth:/run/auth:ro
   preview:
     <<: *base
     cpus: 2

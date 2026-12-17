@@ -2,14 +2,12 @@ import { defineOverridesPreferences } from '@vben/preferences';
 
 export const overridesPreferences = defineOverridesPreferences({
   app: {
-    name: 'Mossfolio',
-    defaultHomePath: '/works',
+    name: import.meta.env.VITE_APP_TITLE,
+    accessMode: 'backend',
+    defaultHomePath: '/dashboard/workspace',
     defaultAvatar: '/favicon.ico',
-    enableCheckUpdates: false,
-    watermarkContent: 'Mossfolio',
   },
   logo: { source: '/favicon.ico' },
   copyright: { enable: false, icp: '', icpLink: '' },
-  shortcutKeys: { globalLockScreen: false, globalLogout: false },
-  widget: { notification: false, lockScreen: false, languageToggle: false },
+  widget: { notification: false },
 });

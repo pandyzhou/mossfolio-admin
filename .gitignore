@@ -1,6 +1,7 @@
 node_modules/
 dist/
 data/
+auth/
 .cache/
 .env*
 test-results/
