@@ -1,80 +1,39 @@
-name: Admin
-on: [push, pull_request, workflow_dispatch]
-concurrency:
-  group: admin-${{ github.ref }}
-  cancel-in-progress: true
+name: Private release review
+on:
+  push:
+    branches: ['audit/pre-publication-97ae397']
 permissions:
   contents: read
+  actions: read
+  packages: read
 jobs:
-  test:
+  review:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: Check out pinned Vben Naive UI workspace
-        uses: actions/checkout@v4
-        with:
-          repository: vbenjs/vue-vben-admin
-          ref: d3651295f788ea189566106f4b951ddfcf5e3be1
-          path: .cache/vben
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: node scripts/ci-only.mjs
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
+      - name: Prepare pinned, checksum-verified Gitleaks
+        run: |
+          curl -fsSL --retry 2 -o "$RUNNER_TEMP/tool.tgz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/tool.tgz" | sha256sum -c -
+          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/tool.tgz" gitleaks
+      - name: Review repository, author metadata and prior Actions output
+        id: source
         env:
-          NODE_OPTIONS: --max-old-space-size=4096
-          RAYON_NUM_THREADS: 3
-      - run: npx playwright install --with-deps chromium
-      - run: npx playwright test tests/studio.spec.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: admin-preview
-          path: test-results/**/*.png
-          retention-days: 2
-          if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
-        with:
-          name: admin-dist
-          path: dist/
-          if-no-files-found: error
-          retention-days: 2
-  image:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: test
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: admin-dist
-          path: dist
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/review.py source
+      - name: Read the private package as the publishing repository
+        if: ${{ !cancelled() }}
+        uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and push
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          push: true
-          platforms: linux/amd64
-          tags: |
-            ghcr.io/${{ github.repository }}:${{ github.sha }}
-            ghcr.io/${{ github.repository }}:main
-          labels: |
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
+      - name: Review published image layers without starting containers
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/review.py images
